@@ -11,24 +11,25 @@ The core idea is to represent Polars operations and expressions in a JSON struct
   "steps": [
     {
       "operation": "scan_csv",
-      "kwargs": {"source": "path/to/your/data.csv"}
+      "kwargs": { "source": "path/to/your/data.csv" }
     },
     {
       "operation": "with_columns",
       "kwargs": {
         "new_column": {
           "expr": "add",
-          "on": {"expr": "col", "kwargs": {"name": "column_a"}},
-          "kwargs": {"other": 10}
+          "on": { "expr": "col", "kwargs": { "name": "column_a" } },
+          "kwargs": { "other": 10 }
         }
       }
     },
-    {"operation": "collect"}
+    { "operation": "collect" }
   ]
 }
 ```
 
 In this example:
+
 1.  We first load a CSV file using `scan_csv`.
 2.  Then, we add a new column named `"new_column"` by adding `10` to `"column_a"`.
 3.  Finally, we collect the lazy frame into a DataFrame.
@@ -45,11 +46,12 @@ You can pass both positional arguments (`args`) and keyword arguments (`kwargs`)
     {
       "operation": "scan_csv",
       "args": ["tests/test_data/xy.csv"],
-      "kwargs": {"has_header": true}
+      "kwargs": { "has_header": true }
     }
   ]
 }
 ```
+
 Here, `scan_csv` receives the file path as a positional argument and `has_header` as a keyword argument.
 
 ### Args and Kwargs in Expressions
@@ -57,20 +59,24 @@ Here, `scan_csv` receives the file path as a positional argument and `has_header
 ```json
 {
   "steps": [
-    {"operation": "scan_csv", "kwargs": {"source": "tests/test_data/xy.csv"}},
+    {
+      "operation": "scan_csv",
+      "kwargs": { "source": "tests/test_data/xy.csv" }
+    },
     {
       "operation": "with_columns",
       "kwargs": {
         "x_plus_y": {
           "expr": "add",
-          "on": {"expr": "col", "kwargs": {"name": "x"}},
-          "args": [{"expr": "col", "kwargs": {"name": "y"}}]
+          "on": { "expr": "col", "kwargs": { "name": "x" } },
+          "args": [{ "expr": "col", "kwargs": { "name": "y" } }]
         }
       }
     }
   ]
 }
 ```
+
 In this `with_columns` step, the `add` expression takes its "other" operand (column `y`) from the `args` list.
 
 ## Expressions as Arguments/Kwargs
@@ -80,20 +86,24 @@ Polars expressions can be directly embedded as values for arguments or keyword a
 ```json
 {
   "steps": [
-    {"operation": "scan_csv", "kwargs": {"source": "tests/test_data/xy.csv"}},
+    {
+      "operation": "scan_csv",
+      "kwargs": { "source": "tests/test_data/xy.csv" }
+    },
     {
       "operation": "with_columns",
       "kwargs": {
         "x_eq_y": {
           "expr": "eq",
-          "on": {"expr": "col", "kwargs": {"name": "x"}},
-          "kwargs": {"other": {"expr": "col", "kwargs": {"name": "y"}}}
+          "on": { "expr": "col", "kwargs": { "name": "x" } },
+          "kwargs": { "other": { "expr": "col", "kwargs": { "name": "y" } } }
         }
       }
     }
   ]
 }
 ```
+
 Here, the `other` kwarg for the `eq` (equals) expression is another expression: `{"expr": "col", "kwargs": {"name": "y"}}`.
 
 ## Nested Expressions with "on"
@@ -103,7 +113,10 @@ Expressions can be chained or nested by using the `"on"` keyword. The expression
 ```json
 {
   "steps": [
-    {"operation": "scan_csv", "kwargs": {"source": "tests/test_data/string_join.csv"}},
+    {
+      "operation": "scan_csv",
+      "kwargs": { "source": "tests/test_data/string_join.csv" }
+    },
     {
       "operation": "with_columns",
       "kwargs": {
@@ -111,8 +124,8 @@ Expressions can be chained or nested by using the `"on"` keyword. The expression
           "expr": "str.to_uppercase",
           "on": {
             "expr": "str.slice",
-            "on": {"expr": "col", "kwargs": {"name": "first"}},
-            "kwargs": {"offset": 1, "length": 2}
+            "on": { "expr": "col", "kwargs": { "name": "first" } },
+            "kwargs": { "offset": 1, "length": 2 }
           }
         }
       }
@@ -120,10 +133,12 @@ Expressions can be chained or nested by using the `"on"` keyword. The expression
   ]
 }
 ```
+
 In this example:
+
 1. We select the column `"first"`.
-2. We apply `str.slice` (with `offset: 1`, `length: 2`) *on* the `"first"` column.
-3. We then apply `str.to_uppercase` *on* the result of the `str.slice` operation.
+2. We apply `str.slice` (with `offset: 1`, `length: 2`) _on_ the `"first"` column.
+3. We then apply `str.to_uppercase` _on_ the result of the `str.slice` operation.
 
 This allows for building complex, multi-step transformations for a single column. A more complex example:
 
@@ -133,7 +148,10 @@ This allows for building complex, multi-step transformations for a single column
     "multiplier": 3
   },
   "steps": [
-    {"operation": "scan_csv", "kwargs": {"source": "tests/test_data/xy.csv"}},
+    {
+      "operation": "scan_csv",
+      "kwargs": { "source": "tests/test_data/xy.csv" }
+    },
     {
       "operation": "with_columns",
       "kwargs": {
@@ -141,7 +159,7 @@ This allows for building complex, multi-step transformations for a single column
           "expr": "add",
           "on": {
             "expr": "mul",
-            "on": {"expr": "col", "kwargs": {"name": "x"}},
+            "on": { "expr": "col", "kwargs": { "name": "x" } },
             "args": ["$multiplier"]
           },
           "args": [1]
@@ -151,6 +169,7 @@ This allows for building complex, multi-step transformations for a single column
   ]
 }
 ```
+
 This calculates `(x * multiplier) + 1`.
 
 ## Variables and Escaping
@@ -164,14 +183,14 @@ Configurations can be parameterized using a `"variables"` section. Variables are
     "add_amount": 5
   },
   "steps": [
-    {"operation": "scan_csv", "kwargs": {"source": "$input_file"}},
+    { "operation": "scan_csv", "kwargs": { "source": "$input_file" } },
     {
       "operation": "with_columns",
       "kwargs": {
         "x_plus_var": {
           "expr": "add",
-          "on": {"expr": "col", "kwargs": {"name": "x"}},
-          "kwargs": {"other": "$add_amount"}
+          "on": { "expr": "col", "kwargs": { "name": "x" } },
+          "kwargs": { "other": "$add_amount" }
         }
       }
     }
@@ -189,22 +208,27 @@ If you need to use a literal string that starts with a dollar sign, you can esca
     "my_var": "should_not_be_used"
   },
   "steps": [
-    {"operation": "scan_csv", "kwargs": {"source": "tests/test_data/string_join.csv"}},
+    {
+      "operation": "scan_csv",
+      "kwargs": { "source": "tests/test_data/string_join.csv" }
+    },
     {
       "operation": "with_columns",
       "kwargs": {
         "literal_dollar": {
           "expr": "lit",
-          "kwargs": {"value": "$$my_var"}
+          "kwargs": { "value": "$$my_var" }
         }
       }
     }
   ]
 }
 ```
+
 In the example above, the `literal_dollar` column will contain the string `"$my_var"` rather than the value of the `my_var` variable.
 
 You can mix escaped and unescaped variables:
+
 ```json
 {
   "variables": {
@@ -212,23 +236,24 @@ You can mix escaped and unescaped variables:
     "file_path": "tests/test_data/xy.csv"
   },
   "steps": [
-    {"operation": "scan_csv", "kwargs": {"source": "$file_path"}},
+    { "operation": "scan_csv", "kwargs": { "source": "$file_path" } },
     {
       "operation": "with_columns",
       "kwargs": {
         "escaped_text": {
           "expr": "lit",
-          "kwargs": {"value": "$$actual_value"}
+          "kwargs": { "value": "$$actual_value" }
         },
         "real_value": {
           "expr": "lit",
-          "kwargs": {"value": "$actual_value"}
+          "kwargs": { "value": "$actual_value" }
         }
       }
     }
   ]
 }
 ```
+
 This will result in a column `"escaped_text"` with the literal string `"$actual_value"` and a column `"real_value"` with the number `42.0`.
 
 ## Custom Functions
@@ -238,6 +263,7 @@ You can extend `polars-as-config` with your own Python functions. These function
 ### Defining and Registering Custom Functions
 
 First, define your Python function:
+
 ```python
 # In your Python code
 def multiply_by_two(value: int) -> int:
@@ -250,6 +276,7 @@ def hash_row(row: dict) -> str:
 ```
 
 Then, register it with the `Config` object:
+
 ```python
 from polars_as_config.config import Config
 
@@ -269,26 +296,37 @@ To use a registered custom function, specify its name within a `"custom_function
 ```json
 {
   "steps": [
-    {"operation": "scan_csv", "kwargs": {"source": "tests/test_data/xy.csv"}},
+    {
+      "operation": "scan_csv",
+      "kwargs": { "source": "tests/test_data/xy.csv" }
+    },
     {
       "operation": "with_columns",
       "kwargs": {
         "x_doubled": {
           "expr": "map_elements",
-          "on": {"expr": "col", "kwargs": {"name": "x"}},
-          "kwargs": {"function": {"custom_function": "multiply_by_two"}}
+          "on": { "expr": "col", "kwargs": { "name": "x" } },
+          "kwargs": {
+            "function": { "custom_function": "multiply_by_two" },
+            "return_dtype": "Utf8"
+          }
         },
         "row_hash": {
           "expr": "map_elements",
-          "on": {"expr": "struct", "args": [{"expr": "all"}]},
-          "kwargs": {"function": {"custom_function": "hash_row"}}
+          "on": { "expr": "struct", "args": [{ "expr": "all" }] },
+          "kwargs": {
+            "function": { "custom_function": "hash_row" },
+            "return_dtype": "Utf8"
+          }
         }
       }
     }
   ]
 }
 ```
+
 In this example:
+
 - `multiply_by_two` is applied element-wise to column `"x"`.
 - `hash_row` is applied to a struct containing all columns, effectively hashing each row.
 
@@ -305,11 +343,11 @@ When no `"dataframe"` field is specified in a step, the operation uses the defau
 ```json
 {
   "steps": [
-    {"operation": "scan_csv", "kwargs": {"source": "data.csv"}},
+    { "operation": "scan_csv", "kwargs": { "source": "data.csv" } },
     {
       "operation": "with_columns",
       "kwargs": {
-        "new_col": {"expr": "lit", "kwargs": {"value": "default"}}
+        "new_col": { "expr": "lit", "kwargs": { "value": "default" } }
       }
     }
   ]
@@ -328,18 +366,18 @@ You can specify the name of the dataframe that each operation should work with u
     {
       "operation": "scan_csv",
       "dataframe": "customers",
-      "kwargs": {"source": "customers.csv"}
+      "kwargs": { "source": "customers.csv" }
     },
     {
       "operation": "scan_csv",
       "dataframe": "orders",
-      "kwargs": {"source": "orders.csv"}
+      "kwargs": { "source": "orders.csv" }
     },
     {
       "operation": "with_columns",
       "dataframe": "customers",
       "kwargs": {
-        "customer_type": {"expr": "lit", "kwargs": {"value": "premium"}}
+        "customer_type": { "expr": "lit", "kwargs": { "value": "premium" } }
       }
     }
   ]
@@ -347,6 +385,7 @@ You can specify the name of the dataframe that each operation should work with u
 ```
 
 In this example:
+
 - The first step creates a dataframe named `"customers"`
 - The second step creates a separate dataframe named `"orders"`
 - The third step adds a column to the `"customers"` dataframe
@@ -361,12 +400,12 @@ The most powerful feature of the multiple dataframes system is automatic referen
     {
       "operation": "scan_csv",
       "dataframe": "customers",
-      "kwargs": {"source": "customers.csv"}
+      "kwargs": { "source": "customers.csv" }
     },
     {
       "operation": "scan_csv",
       "dataframe": "orders",
-      "kwargs": {"source": "orders.csv"}
+      "kwargs": { "source": "orders.csv" }
     },
     {
       "operation": "join",
@@ -383,6 +422,7 @@ The most powerful feature of the multiple dataframes system is automatic referen
 ```
 
 In the `join` operation:
+
 - The operation is performed on the `"customers"` dataframe
 - The `"other"` parameter references the `"orders"` dataframe by name
 - The system automatically detects that `other` expects a DataFrame/LazyFrame and substitutes the actual dataframe object
@@ -403,17 +443,17 @@ Here's a more comprehensive example showing multiple dataframes with transformat
     {
       "operation": "scan_csv",
       "dataframe": "customers",
-      "kwargs": {"source": "$customer_file"}
+      "kwargs": { "source": "$customer_file" }
     },
     {
       "operation": "scan_csv",
       "dataframe": "orders",
-      "kwargs": {"source": "$orders_file"}
+      "kwargs": { "source": "$orders_file" }
     },
     {
       "operation": "scan_csv",
       "dataframe": "products",
-      "kwargs": {"source": "$products_file"}
+      "kwargs": { "source": "$products_file" }
     },
     {
       "operation": "with_columns",
@@ -424,10 +464,10 @@ Here's a more comprehensive example showing multiple dataframes with transformat
           "kwargs": {
             "condition": {
               "expr": "gt",
-              "on": {"expr": "col", "kwargs": {"name": "total_spent"}},
-              "kwargs": {"other": 1000}
+              "on": { "expr": "col", "kwargs": { "name": "total_spent" } },
+              "kwargs": { "other": 1000 }
             },
-            "statement": {"expr": "lit", "kwargs": {"value": "premium"}}
+            "statement": { "expr": "lit", "kwargs": { "value": "premium" } }
           }
         }
       }
@@ -457,6 +497,7 @@ Here's a more comprehensive example showing multiple dataframes with transformat
 ```
 
 This example:
+
 1. Loads three separate dataframes: customers, orders, and products
 2. Adds a `customer_tier` column to customers based on spending
 3. Joins orders with products to get product details
@@ -505,7 +546,11 @@ The system provides clear error messages when dataframe references cannot be res
 ```json
 {
   "steps": [
-    {"operation": "scan_csv", "dataframe": "customers", "kwargs": {"source": "customers.csv"}},
+    {
+      "operation": "scan_csv",
+      "dataframe": "customers",
+      "kwargs": { "source": "customers.csv" }
+    },
     {
       "operation": "join",
       "dataframe": "customers",
@@ -520,8 +565,9 @@ The system provides clear error messages when dataframe references cannot be res
 ```
 
 This would raise:
+
 ```
-ValueError: Dataframe nonexistent_orders not found in current dataframes. 
+ValueError: Dataframe nonexistent_orders not found in current dataframes.
 It is possible that the dataframe was not created in the previous steps.
 ```
 
@@ -530,9 +576,30 @@ It is possible that the dataframe was not created in the previous steps.
 The automatic dataframe reference resolution works by inspecting the type hints of Polars methods. When a parameter is annotated as expecting a `DataFrame` or `LazyFrame`, string values for that parameter are treated as dataframe references rather than literal strings.
 
 This means the feature works seamlessly with any Polars operation that accepts dataframes as parameters, including:
+
 - `join()` operations
-- `concat()` operations  
+- `concat()` operations
 - `union()` operations
 - Any custom operations that accept DataFrame/LazyFrame parameters
 
-The system is robust and handles both direct type annotations (`pl.DataFrame`) and string-based forward references (`"DataFrame"`, `"LazyFrame"`) commonly used in Polars' internal type system. 
+The system is robust and handles both direct type annotations (`pl.DataFrame`) and string-based forward references (`"DataFrame"`, `"LazyFrame"`) commonly used in Polars' internal type system.
+
+### Conversions
+
+Using the `json_to_polars` and `polars_to_json` helpers, you can easily convert between both formats.
+
+The following test succeeds:
+
+```python
+
+def test_polars_to_json_to_polars():
+    expected = """df = polars.read_csv('data.csv')
+df = df.with_columns(polars.add(polars.col('a'), 10).alias('new_column', brrr='a'))
+df = df.collect()"""
+    code = JsonToPolars().json_to_polars(
+        PolarsToJson().polars_to_json(expected), format="dataframe"
+    )
+    assert code == expected
+```
+
+The intermediate format is json (the config of this repository).
