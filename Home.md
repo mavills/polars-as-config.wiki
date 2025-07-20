@@ -1,4 +1,6 @@
-# Technical Features
+---
+title: Technical Features
+---
 
 The core idea is to represent Polars operations and expressions in a JSON
 structure. Each step in your data transformation pipeline is an object in the
