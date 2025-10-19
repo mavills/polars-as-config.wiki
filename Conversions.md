@@ -65,6 +65,13 @@ converter = PolarsToJson(custom_functions={'my_func'})
 converter = PolarsToJson(allow_function_discovery=True)
 ```
 
+### From functions instead of strings
+
+To be able to convert Polars from a function instead of raw code as a string, we
+added `polars_function_to_json`, which takes a `Callable` with the same format
+desired above. It converts the code to a string to do exactly the same as the
+previous.
+
 ## JSON to Polars
 
 Convert JSON configuration back to Python code.
