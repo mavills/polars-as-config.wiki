@@ -2,5 +2,7 @@
 
 - [Home](Home)
 - [Technical Features](Technical-Features)
+- [Dataframes](Dataframes)
 - [Conversions](Conversions)
-- [Reasoning](Reasoning) 
+- [Nodes](Nodes)
+- [Reasoning](Reasoning)

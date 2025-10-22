@@ -57,21 +57,28 @@ df = df.collect()
 ## Steps and Operations
 
 Each step is an operation and its arguments. A step defines the function to call
-on the result of the previous step for the same dataframe. To use multiple
-dataframes, see [Multiple Dataframes](#multiple-dataframes).
+on a dataframe or the `polars` module.
 
 Operations are very similar to how [Expressions](#expressions) are implemented,
 but they are top-level.
 
-If an operation operates on a dataframe that was not defined before, it executes its function
-on the `polars` module instead of the previous dataframe. This is similar to how you would 
-define this in code:
+### Dataframe Context
+
+- If a step specifies `dataframe_in`, the operation is called on that dataframe
+- If `dataframe_in` is omitted or `None`, the operation is called on the
+  `polars` module
+- The result is assigned to the dataframe specified by `dataframe_out` (or
+  `None` if omitted)
+
 ```python
-# First on the module
-df = pl.scan_csv("file.csv")
-# Then on the previous dataframe
-df = df.collect()
+# Operation on the module
+df = pl.scan_csv("file.csv")  # dataframe_in is None or omitted
+# Operation on a dataframe
+df = df.collect()  # dataframe_in specifies which dataframe
 ```
+
+For detailed information about managing dataframes, see the
+**[Dataframes](Dataframes)** page.
 
 ## Passing Arguments and Keyword Arguments
 
@@ -412,277 +419,77 @@ name must be a literal string.
 
 ## Multiple Dataframes
 
-So far, we've been working with examples that use only one dataframe at a time.
-However, `polars-as-config` supports working with multiple named dataframes
+`polars-as-config` supports working with multiple named dataframes
 simultaneously within a single configuration. This enables complex
 multi-dataframe operations like joins, concatenations, and cross-dataframe
 transformations.
 
-### The Default Dataframe (None)
+### Quick Overview
 
-When no `"dataframe"` field is specified in a step, the operation uses the
-default dataframe identified by `None`. This maintains backward compatibility
-with existing single-dataframe configurations:
+You can manage dataframes using:
 
-```json
-{
-  "steps": [
-    { "operation": "scan_csv", "kwargs": { "source": "data.csv" } },
-    {
-      "operation": "with_columns",
-      "kwargs": {
-        "new_col": { "expr": "lit", "kwargs": { "value": "default" } }
-      }
-    }
-  ]
-}
-```
+- **`dataframe_in`**: Specifies which dataframe to read from
+- **`dataframe_out`**: Specifies which dataframe to write the result to
+- **`dataframe`** (legacy): Sets both input and output to the same dataframe
 
-Both steps above operate on the same default dataframe (identified internally as
-`None`).
-
-### Named Dataframes
-
-You can specify the name of the dataframe that each operation should work with
-using the `"dataframe"` field. This works for both DataFrames and LazyFrames:
+**Example:**
 
 ```json
 {
   "steps": [
     {
       "operation": "scan_csv",
-      "dataframe": "customers",
+      "dataframe_out": "customers",
       "kwargs": { "source": "customers.csv" }
     },
     {
       "operation": "scan_csv",
-      "dataframe": "orders",
-      "kwargs": { "source": "orders.csv" }
-    },
-    {
-      "operation": "with_columns",
-      "dataframe": "customers",
-      "kwargs": {
-        "customer_type": { "expr": "lit", "kwargs": { "value": "premium" } }
-      }
-    }
-  ]
-}
-```
-
-In this example:
-
-- The first step creates a dataframe named `"customers"`
-- The second step creates a separate dataframe named `"orders"`
-- The third step adds a column to the `"customers"` dataframe
-
-### Automatic Dataframe Reference Resolution
-
-The most powerful feature of the multiple dataframes system is automatic
-reference resolution. When an operation parameter expects a DataFrame or
-LazyFrame (detected through Python type hints), you can reference other
-dataframes by name using simple strings:
-
-```json
-{
-  "steps": [
-    {
-      "operation": "scan_csv",
-      "dataframe": "customers",
-      "kwargs": { "source": "customers.csv" }
-    },
-    {
-      "operation": "scan_csv",
-      "dataframe": "orders",
+      "dataframe_out": "orders",
       "kwargs": { "source": "orders.csv" }
     },
     {
       "operation": "join",
-      "dataframe": "customers",
+      "dataframe_in": "customers",
+      "dataframe_out": "customer_orders",
       "kwargs": {
         "other": "orders",
-        "left_on": "customer_id",
-        "right_on": "customer_id",
-        "how": "inner"
+        "on": "customer_id"
       }
     }
   ]
 }
 ```
 
-In the `join` operation:
+### Dataframe Reference Resolution
 
-- The operation is performed on the `"customers"` dataframe
-- The `"other"` parameter references the `"orders"` dataframe by name
-- The system automatically detects that `other` expects a DataFrame/LazyFrame
-  and substitutes the actual dataframe object
-- The result is stored back in the `"customers"` dataframe
-
-### Complex Multi-Dataframe Example
-
-Here's a more comprehensive example showing multiple dataframes with
-transformations and joins:
+When an operation parameter expects a DataFrame or LazyFrame, you can reference
+other dataframes by name using simple strings. The system automatically resolves
+these references based on type hints:
 
 ```json
 {
-  "variables": {
-    "customer_file": "customers.csv",
-    "orders_file": "orders.csv",
-    "products_file": "products.csv"
-  },
-  "steps": [
-    {
-      "operation": "scan_csv",
-      "dataframe": "customers",
-      "kwargs": { "source": "$customer_file" }
-    },
-    {
-      "operation": "scan_csv",
-      "dataframe": "orders",
-      "kwargs": { "source": "$orders_file" }
-    },
-    {
-      "operation": "scan_csv",
-      "dataframe": "products",
-      "kwargs": { "source": "$products_file" }
-    },
-    {
-      "operation": "with_columns",
-      "dataframe": "customers",
-      "kwargs": {
-        "customer_tier": {
-          "expr": "when",
-          "kwargs": {
-            "condition": {
-              "expr": "gt",
-              "on": { "expr": "col", "kwargs": { "name": "total_spent" } },
-              "kwargs": { "other": 1000 }
-            },
-            "statement": { "expr": "lit", "kwargs": { "value": "premium" } }
-          }
-        }
-      }
-    },
-    {
-      "operation": "join",
-      "dataframe": "orders",
-      "kwargs": {
-        "other": "products",
-        "left_on": "product_id",
-        "right_on": "id",
-        "how": "left"
-      }
-    },
-    {
-      "operation": "join",
-      "dataframe": "customers",
-      "kwargs": {
-        "other": "orders",
-        "left_on": "id",
-        "right_on": "customer_id",
-        "how": "left"
-      }
-    }
-  ]
+  "operation": "join",
+  "dataframe_in": "customers",
+  "dataframe_out": "result",
+  "kwargs": {
+    "other": "orders", // String reference automatically resolved
+    "on": "customer_id"
+  }
 }
 ```
 
-This example:
+### For More Information
 
-1. Loads three separate dataframes: customers, orders, and products
-2. Adds a `customer_tier` column to customers based on spending
-3. Joins orders with products to get product details
-4. Joins customers with the enriched orders data
+For comprehensive documentation on dataframe management, including:
 
-### Return Value with Multiple Dataframes
+- Default dataframe behavior
+- Named dataframes
+- Creating vs. modifying dataframes
+- Legacy `dataframe` syntax
+- Best practices and common patterns
+- Complete examples
 
-When using multiple dataframes, the `Config.run_config()` method returns a
-dictionary mapping dataframe names to their final states:
-
-```python
-from polars_as_config.config import Config
-
-config = {
-  "steps": [
-    {"operation": "scan_csv", "dataframe": "df1", "kwargs": {"source": "file1.csv"}},
-    {"operation": "scan_csv", "dataframe": "df2", "kwargs": {"source": "file2.csv"}}
-  ]
-}
-
-result = Config().run_config(config)
-# result is a dict: {"df1": LazyFrame, "df2": LazyFrame}
-
-df1_final = result["df1"].collect()
-df2_final = result["df2"].collect()
-```
-
-For backward compatibility, the standalone `run_config()` function still returns
-only the default dataframe (identified by `None`):
-
-```python
-from polars_as_config.config import run_config
-
-config = {
-  "steps": [
-    {"operation": "scan_csv", "kwargs": {"source": "file.csv"}},
-    {"operation": "filter", "kwargs": {"predicates": ...}}
-  ]
-}
-
-result = run_config(config)  # Returns the default dataframe directly
-```
-
-### Error Handling
-
-The system provides clear error messages when dataframe references cannot be
-resolved:
-
-```json
-{
-  "steps": [
-    {
-      "operation": "scan_csv",
-      "dataframe": "customers",
-      "kwargs": { "source": "customers.csv" }
-    },
-    {
-      "operation": "join",
-      "dataframe": "customers",
-      "kwargs": {
-        "other": "nonexistent_orders",
-        "left_on": "id",
-        "right_on": "customer_id"
-      }
-    }
-  ]
-}
-```
-
-This would raise:
-
-```
-ValueError: Dataframe nonexistent_orders not found in current dataframes.
-It is possible that the dataframe was not created in the previous steps.
-```
-
-### Type-Hint Based Detection
-
-The automatic dataframe reference resolution works by inspecting the type hints
-of Polars methods. When a parameter is annotated as expecting a `DataFrame` or
-`LazyFrame`, string values for that parameter are treated as dataframe
-references rather than literal strings.
-
-This means the feature works seamlessly with any Polars operation that accepts
-dataframes as parameters, including:
-
-- `join()` operations
-- `concat()` operations
-- `union()` operations
-- Any custom operations that accept DataFrame/LazyFrame parameters
-
-The system is robust and handles both direct type annotations (`pl.DataFrame`)
-and string-based forward references (`"DataFrame"`, `"LazyFrame"`) commonly used
-in Polars' internal type system.
+See the dedicated **[Dataframes](Dataframes)** page.
 
 ### Conversions
 
